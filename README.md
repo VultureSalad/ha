@@ -31,7 +31,8 @@ same list as JSON instead.
 2. **Settings → Devices & services → Add integration → HomeBuilder**.
 3. Open **HomeBuilder** in the sidebar.
 
-Running your own copy of the website? Change its address under the integration's **Configure**.
+The website address is asked during setup and can be changed later under the integration's
+**Configure**. The default, `https://example.org`, is a placeholder until the website has its own domain.
 
 ## Development
 

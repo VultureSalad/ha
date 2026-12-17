@@ -77,7 +77,7 @@ class HomeBuilderPanel extends HTMLElement {
     if (menu) menu.narrow = narrow;
   }
   set panel(panel) {
-    this._site = panel?.config?.site_url || "https://homebuilder.app";
+    this._site = panel?.config?.site_url || "https://example.org";
   }
 
   _load() {

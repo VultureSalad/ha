@@ -44,9 +44,9 @@ test("choices remove domains, rooms and device names", () => {
 });
 
 test("handoff url puts compressed data in the fragment only", async () => {
-  const url = await handoffUrl("https://homebuilder.app/", exportJson(collectEntities(hass)));
+  const url = await handoffUrl("https://example.org/", exportJson(collectEntities(hass)));
   const u = new URL(url);
-  assert.equal(u.origin + u.pathname, "https://homebuilder.app/import/");
+  assert.equal(u.origin + u.pathname, "https://example.org/import/");
   assert.equal(u.search, "");
   assert.match(u.hash, /^#hb1\.[A-Za-z0-9_-]+$/);
 });
