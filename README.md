@@ -27,9 +27,13 @@ same list as JSON instead.
 
 ## Install
 
-1. **Settings → Marketplace**, search for **HomeBuilder**, install.
-2. **Settings → Devices & services → Add integration → HomeBuilder**.
-3. Open **HomeBuilder** in the sidebar.
+HomeBuilder is not in the Marketplace catalog yet, so add it as a custom repository (Home Assistant 2026.11+):
+
+1. **Settings → Marketplace → Add from link**, enter `VultureSalad/ha`. The Marketplace asks you to connect
+   GitHub the first time.
+2. Install **HomeBuilder** and restart Home Assistant.
+3. **Settings → Devices & services → Add integration → HomeBuilder**.
+4. Open **HomeBuilder** in the sidebar.
 
 The website address is asked during setup and can be changed later under the integration's
 **Configure**. The default, `https://example.org`, is a placeholder until the website has its own domain.
