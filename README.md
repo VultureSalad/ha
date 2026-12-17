@@ -25,6 +25,15 @@ goes straight from this page into your own browser, where the website keeps it i
 Home Assistant itself sends nothing and nothing runs in the background. *Download file* saves the
 same list as JSON instead.
 
+## Creating automations from the website
+
+After you've sent your entities once, HomeBuilder shows a **Create in Home Assistant** button. It opens
+this page with the automation (or blueprint) in the link, and the page shows the full YAML for review.
+Nothing is created until you press **Create automation** or **Save blueprint** (administrators only):
+
+- automations are saved like the automation editor does, and open in the editor right after;
+- blueprints are saved to `config/blueprints/automation/homebuilder/`; an existing file is never overwritten.
+
 ## Install
 
 HomeBuilder is not in the Marketplace catalog yet, so add it as a custom repository (Home Assistant 2026.11+):

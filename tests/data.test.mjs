@@ -50,3 +50,40 @@ test("handoff url puts compressed data in the fragment only", async () => {
   assert.equal(u.search, "");
   assert.match(u.hash, /^#hb1\.[A-Za-z0-9_-]+$/);
 });
+
+import { blueprintPath, decodeCreate } from "../custom_components/homebuilder/frontend/homebuilder-data.js";
+
+async function createFragment(obj) {
+  const bytes = new Uint8Array(
+    await new Response(new Blob([JSON.stringify(obj)]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer(),
+  );
+  return "#hbc1." + Buffer.from(bytes).toString("base64url");
+}
+
+test("export carries this Home Assistant's address for the link back", () => {
+  assert.equal(JSON.parse(exportJson([], "http://ha.local:8123")).ha, "http://ha.local:8123");
+  assert.ok(!("ha" in JSON.parse(exportJson([]))));
+});
+
+test("decodes an automation sent by the website", async () => {
+  const req = { homebuilder: 1, kind: "automation", slug: "motion-light", title: "Motion", yaml: "alias: x\n", config: { alias: "x" } };
+  assert.deepEqual(await decodeCreate(await createFragment(req)), {
+    kind: "automation", slug: "motion-light", title: "Motion", yaml: "alias: x\n", config: { alias: "x" },
+  });
+});
+
+test("rejects bad create links", async () => {
+  const bad = [
+    { kind: "script", slug: "a", title: "t", yaml: "x" },
+    { kind: "automation", slug: "a", title: "t", yaml: "x" }, // no config
+    { kind: "blueprint", slug: "../etc", title: "t", yaml: "x" },
+  ];
+  for (const b of bad) await assert.rejects(decodeCreate(await createFragment(b)), /valid automation/);
+  await assert.rejects(decodeCreate("#hbc1.!!!"), /damaged/);
+  await assert.rejects(decodeCreate("#other"), /no automation/);
+});
+
+test("blueprint path stays in the homebuilder folder", () => {
+  assert.equal(blueprintPath("motion-light"), "homebuilder/motion_light.yaml");
+  assert.equal(blueprintPath("motion-light", "_2"), "homebuilder/motion_light_2.yaml");
+});

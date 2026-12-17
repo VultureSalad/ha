@@ -1,5 +1,15 @@
 // HomeBuilder sidebar page. Shows exactly what would be shared before anything leaves.
-import { NEVER_INCLUDED, applyChoices, collectEntities, domainOf, exportJson, handoffUrl } from "./homebuilder-data.js";
+import {
+  CREATE_PREFIX,
+  NEVER_INCLUDED,
+  applyChoices,
+  blueprintPath,
+  collectEntities,
+  decodeCreate,
+  domainOf,
+  exportJson,
+  handoffUrl,
+} from "./homebuilder-data.js";
 
 const PAGE = 200;
 const esc = (s) =>
@@ -50,6 +60,8 @@ const STYLE = `
   details summary { cursor: pointer; color: var(--primary-color); margin-top: 12px; }
   .note { font-size: 13px; }
   .ok { color: var(--success-color, #43a047); }
+  .err { color: var(--error-color, #db4437); }
+  pre.yaml { max-height: 60vh; white-space: pre; word-break: normal; font-family: var(--code-font-family, monospace); }
 `;
 
 class HomeBuilderPanel extends HTMLElement {
@@ -63,6 +75,112 @@ class HomeBuilderPanel extends HTMLElement {
     this._query = "";
     this._limit = PAGE;
     this._status = "";
+    this._create = null; // { request?, error?, busy?, done? } while reviewing an automation from the website
+    this._readCreateLink();
+  }
+
+  /** The website links here with #hbc1.<automation>; take it out of the address bar right away. */
+  _readCreateLink() {
+    if (!location.hash.startsWith(`#${CREATE_PREFIX}`)) return;
+    const fragment = location.hash;
+    history.replaceState(history.state, "", location.pathname);
+    this._create = { busy: true };
+    decodeCreate(fragment)
+      .then((request) => (this._create = { request }))
+      .catch((e) => (this._create = { error: e.message }))
+      .finally(() => this._render());
+  }
+
+  _navigate(path) {
+    history.pushState(null, "", path);
+    window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
+  }
+
+  async _confirmCreate() {
+    const { request } = this._create;
+    this._create = { request, busy: true };
+    this._render();
+    try {
+      if (request.kind === "automation") {
+        const id = String(Date.now());
+        await this._hass.callApi("POST", `config/automation/config/${id}`, request.config);
+        this._create = null;
+        this._navigate(`/config/automation/edit/${id}`);
+        return;
+      }
+      const save = (path) =>
+        this._hass.callWS({ type: "blueprint/save", domain: "automation", path, yaml: request.yaml });
+      let path = blueprintPath(request.slug);
+      try {
+        await save(path);
+      } catch (e) {
+        // Never overwrite an existing blueprint: save a copy next to it.
+        path = blueprintPath(request.slug, `_${new Date().toISOString().slice(0, 16).replace(/\D/g, "")}`);
+        await save(path);
+      }
+      this._create = { request, done: `Saved as blueprints/automation/${path}.` };
+    } catch (e) {
+      const msg = e?.body?.message || e?.message || String(e?.error || e);
+      this._create = { request, error: `Home Assistant refused it: ${msg}` };
+    }
+    this._render();
+  }
+
+  _renderCreate() {
+    const c = this._create;
+    const r = c.request;
+    const admin = !!this._hass?.user?.is_admin;
+    const isAutomation = r?.kind === "automation";
+    const body = c.busy && !r
+      ? "<p>Reading the link…</p>"
+      : !r
+        ? `<p class="err">${esc(c.error)}</p>`
+        : `
+          <p>HomeBuilder sent ${isAutomation ? "an automation" : "a blueprint"}: <b>${esc(r.title)}</b>.
+          Read it before you continue. Automations can control your devices, so only create things you made yourself
+          on HomeBuilder just now.</p>
+          ${admin ? "" : '<p class="err">Only administrators can create automations and blueprints.</p>'}
+          ${c.error ? `<p class="err">${esc(c.error)}</p>` : ""}
+          ${c.done ? `<p class="ok">${esc(c.done)}</p>` : ""}
+          <pre class="yaml">${esc(r.yaml)}</pre>
+          <div class="actions">
+            ${
+              c.done
+                ? '<button class="primary" id="blueprints">Open blueprints</button><button id="back">Done</button>'
+                : `<button class="primary" id="confirm" ${admin && !c.busy ? "" : "disabled"}>${
+                    c.busy ? "Saving…" : isAutomation ? "Create automation" : "Save blueprint"
+                  }</button><button id="back">Cancel</button>`
+            }
+          </div>
+          <p class="note">${
+            isAutomation
+              ? "It is saved to automations.yaml and is active right away; it then opens in the editor."
+              : "It is saved under config/blueprints/automation/homebuilder/. Existing blueprints are never overwritten."
+          }</p>`;
+    this.shadowRoot.innerHTML = `
+      <style>${STYLE}</style>
+      <div class="toolbar"><ha-menu-button></ha-menu-button><span>HomeBuilder</span></div>
+      <main><section class="card"><h2>Review before creating</h2>${body}</section></main>`;
+    const menu = this.shadowRoot.querySelector("ha-menu-button");
+    if (menu) Object.assign(menu, { hass: this._hass, narrow: this._narrow });
+    const $ = (id) => this.shadowRoot.getElementById(id);
+    if ($("confirm")) $("confirm").onclick = () => this._confirmCreate();
+    if ($("blueprints")) $("blueprints").onclick = () => {
+      this._create = null;
+      this._navigate("/config/blueprint/dashboard");
+    };
+    const back = () => {
+      this._create = null;
+      this._render();
+    };
+    if ($("back")) $("back").onclick = back;
+    if (!r && !c.busy) {
+      const actions = document.createElement("div");
+      actions.className = "actions";
+      actions.innerHTML = '<button id="back2">Back</button>';
+      this.shadowRoot.querySelector(".card").append(actions);
+      $("back2").onclick = back;
+    }
   }
 
   set hass(hass) {
@@ -90,7 +208,7 @@ class HomeBuilderPanel extends HTMLElement {
   }
 
   async _send() {
-    const url = await handoffUrl(this._site, exportJson(this._shared));
+    const url = await handoffUrl(this._site, exportJson(this._shared, location.origin));
     window.open(url, "_blank", "noopener");
     this._status = "Opened HomeBuilder in a new tab.";
     this._renderStatus();
@@ -113,6 +231,7 @@ class HomeBuilderPanel extends HTMLElement {
   }
 
   _render() {
+    if (this._create) return this._renderCreate();
     const rows = this._rows ?? [];
     const shared = this._shared;
     const domains = [...new Set(rows.map((r) => domainOf(r.id)))].sort();

@@ -2,6 +2,7 @@
 
 export const FORMAT = 1;
 export const PREFIX = "hb1.";
+export const CREATE_PREFIX = "hbc1.";
 
 /** Everything that is NOT part of the export, shown to the user. */
 export const NEVER_INCLUDED = [
@@ -54,7 +55,8 @@ export function applyChoices(rows, opts) {
     }));
 }
 
-export const exportJson = (entities) => JSON.stringify({ homebuilder: FORMAT, entities });
+/** `ha` is this Home Assistant's address as the browser sees it, so the website can link back. */
+export const exportJson = (entities, ha) => JSON.stringify({ homebuilder: FORMAT, ...(ha ? { ha } : {}), entities });
 
 async function deflate(text) {
   const stream = new Blob([new TextEncoder().encode(text)]).stream().pipeThrough(new CompressionStream("deflate-raw"));
@@ -71,3 +73,56 @@ function base64Url(bytes) {
 export async function handoffUrl(siteUrl, json) {
   return `${siteUrl.replace(/\/+$/, "")}/import/#${PREFIX}${base64Url(await deflate(json))}`;
 }
+
+// ---- Website → Home Assistant: an automation or blueprint to review and create ----
+
+const MAX_CREATE_FRAGMENT = 400_000;
+const MAX_CREATE_JSON = 1_000_000;
+
+async function inflate(bytes, limit) {
+  const reader = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw")).getReader();
+  const chunks = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.length;
+    if (size > limit) {
+      await reader.cancel();
+      throw new Error("too large");
+    }
+    chunks.push(value);
+  }
+  return new TextDecoder().decode(await new Blob(chunks).arrayBuffer());
+}
+
+const fromBase64Url = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+const isPlainObject = (x) => x !== null && typeof x === "object" && !Array.isArray(x);
+
+/**
+ * `#hbc1.<data>` → { kind, slug, title, yaml, config? }. Throws an Error with a readable message.
+ * Only shape is checked here; the user reviews the content and Home Assistant validates it on save.
+ */
+export async function decodeCreate(fragment) {
+  const s = fragment.replace(/^#/, "");
+  if (!s.startsWith(CREATE_PREFIX)) throw new Error("This link has no automation in it.");
+  if (s.length > MAX_CREATE_FRAGMENT) throw new Error("This automation is too large.");
+  let req;
+  try {
+    req = JSON.parse(await inflate(fromBase64Url(s.slice(CREATE_PREFIX.length)), MAX_CREATE_JSON));
+  } catch {
+    throw new Error("This link is damaged or incomplete. Send it again from HomeBuilder.");
+  }
+  const ok =
+    isPlainObject(req) &&
+    (req.kind === "automation" || req.kind === "blueprint") &&
+    typeof req.slug === "string" && /^[a-z0-9-]{1,60}$/.test(req.slug) &&
+    typeof req.title === "string" && req.title.length <= 200 &&
+    typeof req.yaml === "string" && req.yaml.length > 0 &&
+    (req.kind === "blueprint" || isPlainObject(req.config));
+  if (!ok) throw new Error("This link does not contain a valid automation.");
+  return { kind: req.kind, slug: req.slug, title: req.title, yaml: req.yaml, config: req.config };
+}
+
+/** Blueprint file path under config/blueprints/automation/. */
+export const blueprintPath = (slug, suffix = "") => `homebuilder/${slug.replace(/-/g, "_")}${suffix}.yaml`;
