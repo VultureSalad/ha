@@ -1,4 +1,4 @@
-"""Config flow: nothing to set up; the website address can be changed under Configure."""
+"""Config flow: one setting, the website the entity list is sent to (changeable under Configure)."""
 
 from __future__ import annotations
 
@@ -21,15 +21,23 @@ def normalize_site_url(value: str) -> str | None:
     return f"{parts.scheme}://{parts.netloc}{parts.path.rstrip('/')}"
 
 
+def _schema(default: str) -> vol.Schema:
+    return vol.Schema({vol.Required(CONF_SITE_URL, default=default): str})
+
+
 class HomeBuilderConfigFlow(ConfigFlow, domain=DOMAIN):
     """Add HomeBuilder (one instance)."""
 
     VERSION = 1
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        if user_input is None:
-            return self.async_show_form(step_id="user")
-        return self.async_create_entry(title="HomeBuilder", data={})
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            url = normalize_site_url(user_input[CONF_SITE_URL])
+            if url:
+                return self.async_create_entry(title="HomeBuilder", data={}, options={CONF_SITE_URL: url})
+            errors[CONF_SITE_URL] = "invalid_url"
+        return self.async_show_form(step_id="user", data_schema=_schema(DEFAULT_SITE_URL), errors=errors)
 
     @staticmethod
     @callback
@@ -48,8 +56,4 @@ class HomeBuilderOptionsFlow(OptionsFlow):
                 return self.async_create_entry(data={CONF_SITE_URL: url})
             errors[CONF_SITE_URL] = "invalid_url"
         current = self.config_entry.options.get(CONF_SITE_URL, DEFAULT_SITE_URL)
-        return self.async_show_form(
-            step_id="init",
-            data_schema=vol.Schema({vol.Required(CONF_SITE_URL, default=current): str}),
-            errors=errors,
-        )
+        return self.async_show_form(step_id="init", data_schema=_schema(current), errors=errors)
