@@ -1,0 +1,14 @@
+{
+  "domain": "homebuilder",
+  "name": "HomeBuilder",
+  "codeowners": ["@VultureSalad"],
+  "config_flow": true,
+  "dependencies": ["frontend", "http", "panel_custom"],
+  "documentation": "https://github.com/VultureSalad/ha",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/VultureSalad/ha/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "0.1.0"
+}
