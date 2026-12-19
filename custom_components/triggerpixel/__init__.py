@@ -1,4 +1,4 @@
-"""HomeBuilder: a sidebar page that sends your entity list to the HomeBuilder website.
+"""Trigger Pixel: a sidebar page that sends your entity list to the Trigger Pixel website.
 
 Nothing runs in the background and nothing is sent by Home Assistant itself. The page runs in the
 user's browser, shows exactly what would be shared, and only on a button press opens the website
@@ -35,10 +35,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     version = (await async_get_integration(hass, DOMAIN)).version
     await panel_custom.async_register_panel(
         hass,
-        webcomponent_name="homebuilder-panel",
+        webcomponent_name="triggerpixel-panel",
         frontend_url_path=PANEL_PATH,
-        module_url=f"{STATIC_URL}/homebuilder-panel.js?v={version}",
-        sidebar_title="HomeBuilder",
+        module_url=f"{STATIC_URL}/triggerpixel-panel.js?v={version}",
+        sidebar_title="Trigger Pixel",
         sidebar_icon="mdi:home-lightning-bolt-outline",
         require_admin=False,
         config={"site_url": _site_url(entry), "version": str(version)},

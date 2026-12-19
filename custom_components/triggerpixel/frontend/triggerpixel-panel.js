@@ -1,4 +1,4 @@
-// HomeBuilder sidebar page. Shows exactly what would be shared before anything leaves.
+// Trigger Pixel sidebar page. Shows exactly what would be shared before anything leaves.
 import {
   CREATE_PREFIX,
   NEVER_INCLUDED,
@@ -10,7 +10,7 @@ import {
   domainOf,
   exportJson,
   handoffUrl,
-} from "./homebuilder-data.js";
+} from "./triggerpixel-data.js";
 
 const PAGE = 200;
 const esc = (s) =>
@@ -65,7 +65,7 @@ const STYLE = `
   pre.yaml { max-height: 60vh; white-space: pre; word-break: normal; font-family: var(--code-font-family, monospace); }
 `;
 
-class HomeBuilderPanel extends HTMLElement {
+class TriggerPixelPanel extends HTMLElement {
   constructor() {
     super();
     this.attachShadow({ mode: "open" });
@@ -81,7 +81,7 @@ class HomeBuilderPanel extends HTMLElement {
     this._readCreateLink();
   }
 
-  /** The website links here with #hbc1.<automation>; take it out of the address bar right away. */
+  /** The website links here with #tpc1.<automation>; take it out of the address bar right away. */
   _readCreateLink() {
     if (!location.hash.startsWith(`#${CREATE_PREFIX}`)) return;
     const fragment = location.hash;
@@ -138,9 +138,9 @@ class HomeBuilderPanel extends HTMLElement {
       : !r
         ? `<p class="err">${esc(c.error)}</p>`
         : `
-          <p>HomeBuilder sent ${isAutomation ? "an automation" : "a blueprint"}: <b>${esc(r.title)}</b>.
+          <p>Trigger Pixel sent ${isAutomation ? "an automation" : "a blueprint"}: <b>${esc(r.title)}</b>.
           Read it before you continue. Automations can control your devices, so only create things you made yourself
-          on HomeBuilder just now.</p>
+          on Trigger Pixel just now.</p>
           ${admin ? "" : '<p class="err">Only administrators can create automations and blueprints.</p>'}
           ${c.error ? `<p class="err">${esc(c.error)}</p>` : ""}
           ${c.done ? `<p class="ok">${esc(c.done)}</p>` : ""}
@@ -157,11 +157,11 @@ class HomeBuilderPanel extends HTMLElement {
           <p class="note">${
             isAutomation
               ? "It is saved to automations.yaml and is active right away; it then opens in the editor."
-              : "It is saved under config/blueprints/automation/homebuilder/. Existing blueprints are never overwritten."
+              : "It is saved under config/blueprints/automation/triggerpixel/. Existing blueprints are never overwritten."
           }</p>`;
     this.shadowRoot.innerHTML = `
       <style>${STYLE}</style>
-      <div class="toolbar"><ha-menu-button></ha-menu-button><span>HomeBuilder</span></div>
+      <div class="toolbar"><ha-menu-button></ha-menu-button><span>Trigger Pixel</span></div>
       <main><section class="card"><h2>Review before creating</h2>${body}</section></main>`;
     const menu = this.shadowRoot.querySelector("ha-menu-button");
     if (menu) Object.assign(menu, { hass: this._hass, narrow: this._narrow });
@@ -197,7 +197,7 @@ class HomeBuilderPanel extends HTMLElement {
     if (menu) menu.narrow = narrow;
   }
   set panel(panel) {
-    this._site = panel?.config?.site_url || "https://homebuilder.vulturesalad.com";
+    this._site = panel?.config?.site_url || "https://triggerpixel.com";
   }
 
   _load() {
@@ -217,7 +217,7 @@ class HomeBuilderPanel extends HTMLElement {
   async _send() {
     const url = await handoffUrl(this._site, exportJson(this._shared, location.origin, this._sharedActions));
     window.open(url, "_blank", "noopener");
-    this._status = "Opened HomeBuilder in a new tab.";
+    this._status = "Opened Trigger Pixel in a new tab.";
     this._renderStatus();
   }
 
@@ -226,10 +226,10 @@ class HomeBuilderPanel extends HTMLElement {
     const blob = new Blob([json], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = "homebuilder-entities.json";
+    a.download = "triggerpixel-entities.json";
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-    this._status = "Saved homebuilder-entities.json. Drop it on the HomeBuilder website.";
+    this._status = "Saved triggerpixel-entities.json. Drop it on the Trigger Pixel website.";
     this._renderStatus();
   }
 
@@ -252,11 +252,11 @@ class HomeBuilderPanel extends HTMLElement {
 
     this.shadowRoot.innerHTML = `
       <style>${STYLE}</style>
-      <div class="toolbar"><ha-menu-button></ha-menu-button><span>HomeBuilder</span></div>
+      <div class="toolbar"><ha-menu-button></ha-menu-button><span>Trigger Pixel</span></div>
       <main>
         <section class="card">
-          <h2>Send your home to HomeBuilder</h2>
-          <p>HomeBuilder suggests your own lights, sensors and rooms when you build an automation. Below is
+          <h2>Send your home to Trigger Pixel</h2>
+          <p>Trigger Pixel suggests your own lights, sensors and rooms when you build an automation. Below is
           <b>exactly</b> what it gets, nothing more. You can leave things out first.</p>
           <div class="stats">
             <span class="stat"><b>${shared.length}</b> entities</span>
@@ -265,7 +265,7 @@ class HomeBuilderPanel extends HTMLElement {
             <span class="stat"><b>${this._sharedActions.length}</b> action names</span>
           </div>
           <div class="actions">
-            <button class="primary" id="send" ${shared.length ? "" : "disabled"}>Send to HomeBuilder</button>
+            <button class="primary" id="send" ${shared.length ? "" : "disabled"}>Send to Trigger Pixel</button>
             <button id="download" ${shared.length ? "" : "disabled"}>Download file</button>
             <button id="refresh" title="Read the entity list again">Refresh</button>
             <span id="status" class="note ok">${esc(this._status)}</span>
@@ -372,4 +372,4 @@ class HomeBuilderPanel extends HTMLElement {
   }
 }
 
-if (!customElements.get("homebuilder-panel")) customElements.define("homebuilder-panel", HomeBuilderPanel);
+if (!customElements.get("triggerpixel-panel")) customElements.define("triggerpixel-panel", TriggerPixelPanel);

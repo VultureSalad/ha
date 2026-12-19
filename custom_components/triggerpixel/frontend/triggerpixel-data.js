@@ -1,8 +1,8 @@
-// What the HomeBuilder page shares, and how. No DOM here so it can be unit tested with Node.
+// What the Trigger Pixel page shares, and how. No DOM here so it can be unit tested with Node.
 
 export const FORMAT = 1;
-export const PREFIX = "hb1.";
-export const CREATE_PREFIX = "hbc1.";
+export const PREFIX = "tp1.";
+export const CREATE_PREFIX = "tpc1.";
 
 /** Everything that is NOT part of the export, shown to the user. */
 export const NEVER_INCLUDED = [
@@ -69,7 +69,7 @@ export function applyChoices(rows, opts) {
 
 /** `ha` is this Home Assistant's address as the browser sees it, so the website can link back. */
 export const exportJson = (entities, ha, actions) =>
-  JSON.stringify({ homebuilder: FORMAT, ...(ha ? { ha } : {}), entities, ...(actions?.length ? { actions } : {}) });
+  JSON.stringify({ triggerpixel: FORMAT, ...(ha ? { ha } : {}), entities, ...(actions?.length ? { actions } : {}) });
 
 async function deflate(text) {
   const stream = new Blob([new TextEncoder().encode(text)]).stream().pipeThrough(new CompressionStream("deflate-raw"));
@@ -82,7 +82,7 @@ function base64Url(bytes) {
   return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
-/** `<site>/import/#hb1.<data>`: the fragment never leaves the browser. */
+/** `<site>/import/#tp1.<data>`: the fragment never leaves the browser. */
 export async function handoffUrl(siteUrl, json) {
   return `${siteUrl.replace(/\/+$/, "")}/import/#${PREFIX}${base64Url(await deflate(json))}`;
 }
@@ -113,7 +113,7 @@ const fromBase64Url = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/
 const isPlainObject = (x) => x !== null && typeof x === "object" && !Array.isArray(x);
 
 /**
- * `#hbc1.<data>` → { kind, slug, title, yaml, config? }. Throws an Error with a readable message.
+ * `#tpc1.<data>` → { kind, slug, title, yaml, config? }. Throws an Error with a readable message.
  * Only shape is checked here; the user reviews the content and Home Assistant validates it on save.
  */
 export async function decodeCreate(fragment) {
@@ -124,7 +124,7 @@ export async function decodeCreate(fragment) {
   try {
     req = JSON.parse(await inflate(fromBase64Url(s.slice(CREATE_PREFIX.length)), MAX_CREATE_JSON));
   } catch {
-    throw new Error("This link is damaged or incomplete. Send it again from HomeBuilder.");
+    throw new Error("This link is damaged or incomplete. Send it again from Trigger Pixel.");
   }
   const ok =
     isPlainObject(req) &&
@@ -138,4 +138,4 @@ export async function decodeCreate(fragment) {
 }
 
 /** Blueprint file path under config/blueprints/automation/. */
-export const blueprintPath = (slug, suffix = "") => `homebuilder/${slug.replace(/-/g, "_")}${suffix}.yaml`;
+export const blueprintPath = (slug, suffix = "") => `triggerpixel/${slug.replace(/-/g, "_")}${suffix}.yaml`;
