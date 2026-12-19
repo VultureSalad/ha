@@ -49,7 +49,8 @@ HomeBuilder is not in the Marketplace catalog yet, so add it as a custom reposit
 4. Open **HomeBuilder** in the sidebar.
 
 The website address is asked during setup and can be changed later under the integration's
-**Configure**. The default, `https://example.org`, is a placeholder until the website has its own domain.
+**Configure**. The default is [homebuilder.vulturesalad.com](https://homebuilder.vulturesalad.com);
+set your own address if you run the site yourself (e.g. `http://localhost:4321`).
 
 ## Development
 

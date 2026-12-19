@@ -15,8 +15,13 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.loader import async_get_integration
 
-from .const import CONF_SITE_URL, DEFAULT_SITE_URL, DOMAIN, PANEL_PATH, STATIC_URL
+from .const import CONF_SITE_URL, DEFAULT_SITE_URL, DOMAIN, OLD_PLACEHOLDER_URL, PANEL_PATH, STATIC_URL
 
+
+
+def _site_url(entry: ConfigEntry) -> str:
+    url = entry.options.get(CONF_SITE_URL, DEFAULT_SITE_URL)
+    return DEFAULT_SITE_URL if url == OLD_PLACEHOLDER_URL else url
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Register the sidebar page."""
@@ -36,7 +41,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         sidebar_title="HomeBuilder",
         sidebar_icon="mdi:home-lightning-bolt-outline",
         require_admin=False,
-        config={"site_url": entry.options.get(CONF_SITE_URL, DEFAULT_SITE_URL), "version": str(version)},
+        config={"site_url": _site_url(entry), "version": str(version)},
     )
     entry.async_on_unload(entry.add_update_listener(_async_reload))
     return True
