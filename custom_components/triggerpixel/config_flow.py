@@ -25,8 +25,8 @@ def _schema(default: str) -> vol.Schema:
     return vol.Schema({vol.Required(CONF_SITE_URL, default=default): str})
 
 
-class HomeBuilderConfigFlow(ConfigFlow, domain=DOMAIN):
-    """Add HomeBuilder (one instance)."""
+class TriggerPixelConfigFlow(ConfigFlow, domain=DOMAIN):
+    """Add Trigger Pixel (one instance)."""
 
     VERSION = 1
 
@@ -35,17 +35,17 @@ class HomeBuilderConfigFlow(ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             url = normalize_site_url(user_input[CONF_SITE_URL])
             if url:
-                return self.async_create_entry(title="HomeBuilder", data={}, options={CONF_SITE_URL: url})
+                return self.async_create_entry(title="Trigger Pixel", data={}, options={CONF_SITE_URL: url})
             errors[CONF_SITE_URL] = "invalid_url"
         return self.async_show_form(step_id="user", data_schema=_schema(DEFAULT_SITE_URL), errors=errors)
 
     @staticmethod
     @callback
     def async_get_options_flow(config_entry: ConfigEntry) -> OptionsFlow:
-        return HomeBuilderOptionsFlow()
+        return TriggerPixelOptionsFlow()
 
 
-class HomeBuilderOptionsFlow(OptionsFlow):
+class TriggerPixelOptionsFlow(OptionsFlow):
     """Change the website the page sends to (for self-hosting or development)."""
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:

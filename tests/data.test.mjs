@@ -7,7 +7,7 @@ import {
   collectEntities,
   exportJson,
   handoffUrl,
-} from "../custom_components/homebuilder/frontend/homebuilder-data.js";
+} from "../custom_components/triggerpixel/frontend/triggerpixel-data.js";
 
 const hass = {
   states: {
@@ -61,16 +61,16 @@ test("handoff url puts compressed data in the fragment only", async () => {
   const u = new URL(url);
   assert.equal(u.origin + u.pathname, "https://example.org/import/");
   assert.equal(u.search, "");
-  assert.match(u.hash, /^#hb1\.[A-Za-z0-9_-]+$/);
+  assert.match(u.hash, /^#tp1\.[A-Za-z0-9_-]+$/);
 });
 
-import { blueprintPath, decodeCreate } from "../custom_components/homebuilder/frontend/homebuilder-data.js";
+import { blueprintPath, decodeCreate } from "../custom_components/triggerpixel/frontend/triggerpixel-data.js";
 
 async function createFragment(obj) {
   const bytes = new Uint8Array(
     await new Response(new Blob([JSON.stringify(obj)]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer(),
   );
-  return "#hbc1." + Buffer.from(bytes).toString("base64url");
+  return "#tpc1." + Buffer.from(bytes).toString("base64url");
 }
 
 test("export carries this Home Assistant's address for the link back", () => {
@@ -79,7 +79,7 @@ test("export carries this Home Assistant's address for the link back", () => {
 });
 
 test("decodes an automation sent by the website", async () => {
-  const req = { homebuilder: 1, kind: "automation", slug: "motion-light", title: "Motion", yaml: "alias: x\n", config: { alias: "x" } };
+  const req = { triggerpixel: 1, kind: "automation", slug: "motion-light", title: "Motion", yaml: "alias: x\n", config: { alias: "x" } };
   assert.deepEqual(await decodeCreate(await createFragment(req)), {
     kind: "automation", slug: "motion-light", title: "Motion", yaml: "alias: x\n", config: { alias: "x" },
   });
@@ -92,11 +92,11 @@ test("rejects bad create links", async () => {
     { kind: "blueprint", slug: "../etc", title: "t", yaml: "x" },
   ];
   for (const b of bad) await assert.rejects(decodeCreate(await createFragment(b)), /valid automation/);
-  await assert.rejects(decodeCreate("#hbc1.!!!"), /damaged/);
+  await assert.rejects(decodeCreate("#tpc1.!!!"), /damaged/);
   await assert.rejects(decodeCreate("#other"), /no automation/);
 });
 
-test("blueprint path stays in the homebuilder folder", () => {
-  assert.equal(blueprintPath("motion-light"), "homebuilder/motion_light.yaml");
-  assert.equal(blueprintPath("motion-light", "_2"), "homebuilder/motion_light_2.yaml");
+test("blueprint path stays in the triggerpixel folder", () => {
+  assert.equal(blueprintPath("motion-light"), "triggerpixel/motion_light.yaml");
+  assert.equal(blueprintPath("motion-light", "_2"), "triggerpixel/motion_light_2.yaml");
 });

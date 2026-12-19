@@ -1,0 +1,38 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Trigger Pixel",
+        "description": "Adds a Trigger Pixel page to the sidebar. It shows exactly which entity names, rooms and devices would be shared, and only sends them to the Trigger Pixel website when you press Send. Nothing runs in the background.",
+        "data": {
+          "site_url": "Website address"
+        },
+        "data_description": {
+          "site_url": "Where Send to Trigger Pixel opens. Keep the default unless you run your own copy of the website."
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Trigger Pixel is already set up."
+    },
+    "error": {
+      "invalid_url": "Enter a full web address starting with http:// or https://"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Trigger Pixel website",
+        "data": {
+          "site_url": "Website address"
+        },
+        "data_description": {
+          "site_url": "Where Send to Trigger Pixel opens. Change it if you run your own copy of the website."
+        }
+      }
+    },
+    "error": {
+      "invalid_url": "Enter a full web address starting with http:// or https://"
+    }
+  }
+}
