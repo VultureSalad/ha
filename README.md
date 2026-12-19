@@ -7,7 +7,7 @@ builder can suggest your own lights, sensors and rooms.
 ## What is shared, and how
 
 The page shows **every row** that would be shared before anything leaves, and lets you leave
-things out (whole entity types, room names, device names).
+things out (whole entity types, room names, device names, action names).
 
 | Shared per entity | Never shared |
 | --- | --- |
@@ -18,6 +18,10 @@ things out (whole entity types, room names, device names).
 | | Your automations, scripts, dashboards |
 
 Hidden entities are always left out.
+
+Also shared, optional: the **names** of the actions your Home Assistant offers (e.g.
+`notify.mobile_app_pixel`, `script.goodnight`), so the website can suggest your own notify
+actions. Only names: no descriptions, fields or targets.
 
 **How it travels:** pressing *Send to HomeBuilder* opens the website with the list compressed
 inside the link after the `#`. Browsers never send that part of a link to a server, so the list

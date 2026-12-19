@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   applyChoices,
+  collectActions,
   collectEntities,
   exportJson,
   handoffUrl,
@@ -22,7 +23,19 @@ const hass = {
   },
   devices: { d1: { name: "Hue bridge", name_by_user: "Kitchen lamp", area_id: "kitchen" }, d2: { name: "Motion 1" } },
   areas: { kitchen: { name: "Kitchen" }, hall: { name: "Hallway" } },
+  services: {
+    notify: { mobile_app_pixel: { name: "Send", fields: { message: {} } }, notify: {} },
+    light: { turn_on: { description: "Turn on" } },
+  },
 };
+
+test("collects action names only, sorted", () => {
+  assert.deepEqual(collectActions(hass), ["light.turn_on", "notify.mobile_app_pixel", "notify.notify"]);
+  const json = exportJson([], "", collectActions(hass));
+  assert.deepEqual(JSON.parse(json).actions, ["light.turn_on", "notify.mobile_app_pixel", "notify.notify"]);
+  for (const leak of ["Send", "Turn on", "fields"]) assert.ok(!json.includes(leak), leak);
+  assert.ok(!("actions" in JSON.parse(exportJson([], "", []))));
+});
 
 test("collects names, classes, rooms (entity area wins over device area) and devices; skips hidden", () => {
   assert.deepEqual(collectEntities(hass), [

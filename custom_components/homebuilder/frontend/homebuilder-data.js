@@ -40,6 +40,18 @@ export function collectEntities(hass) {
 export const domainOf = (id) => id.split(".")[0];
 
 /**
+ * Every action name Home Assistant offers, e.g. "light.turn_on" or "notify.mobile_app_pixel".
+ * Names only: no fields, descriptions or targets. Lets the website suggest your own notify actions and scripts.
+ */
+export function collectActions(hass) {
+  const out = [];
+  for (const [domain, services] of Object.entries(hass.services ?? {})) {
+    for (const service of Object.keys(services ?? {})) out.push(`${domain}.${service}`);
+  }
+  return out.sort();
+}
+
+/**
  * Apply the user's choices. `opts`: { excludedDomains: Set, rooms: bool, devices: bool }.
  * Returns exactly the objects that end up in the export.
  */
@@ -56,7 +68,8 @@ export function applyChoices(rows, opts) {
 }
 
 /** `ha` is this Home Assistant's address as the browser sees it, so the website can link back. */
-export const exportJson = (entities, ha) => JSON.stringify({ homebuilder: FORMAT, ...(ha ? { ha } : {}), entities });
+export const exportJson = (entities, ha, actions) =>
+  JSON.stringify({ homebuilder: FORMAT, ...(ha ? { ha } : {}), entities, ...(actions?.length ? { actions } : {}) });
 
 async function deflate(text) {
   const stream = new Blob([new TextEncoder().encode(text)]).stream().pipeThrough(new CompressionStream("deflate-raw"));

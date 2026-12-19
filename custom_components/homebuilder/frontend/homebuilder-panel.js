@@ -4,6 +4,7 @@ import {
   NEVER_INCLUDED,
   applyChoices,
   blueprintPath,
+  collectActions,
   collectEntities,
   decodeCreate,
   domainOf,
@@ -72,6 +73,7 @@ class HomeBuilderPanel extends HTMLElement {
     this._excluded = new Set();
     this._rooms = true;
     this._devices = true;
+    this._shareActions = true;
     this._query = "";
     this._limit = PAGE;
     this._status = "";
@@ -200,6 +202,7 @@ class HomeBuilderPanel extends HTMLElement {
 
   _load() {
     this._rows = collectEntities(this._hass);
+    this._actions = collectActions(this._hass);
     this._render();
   }
 
@@ -207,15 +210,20 @@ class HomeBuilderPanel extends HTMLElement {
     return applyChoices(this._rows, { excludedDomains: this._excluded, rooms: this._rooms, devices: this._devices });
   }
 
+  get _sharedActions() {
+    return this._shareActions ? this._actions ?? [] : [];
+  }
+
   async _send() {
-    const url = await handoffUrl(this._site, exportJson(this._shared, location.origin));
+    const url = await handoffUrl(this._site, exportJson(this._shared, location.origin, this._sharedActions));
     window.open(url, "_blank", "noopener");
     this._status = "Opened HomeBuilder in a new tab.";
     this._renderStatus();
   }
 
   _download() {
-    const blob = new Blob([JSON.stringify({ homebuilder: 1, entities: this._shared }, null, 2)], { type: "application/json" });
+    const json = JSON.stringify(JSON.parse(exportJson(this._shared, "", this._sharedActions)), null, 2);
+    const blob = new Blob([json], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
     a.download = "homebuilder-entities.json";
@@ -254,6 +262,7 @@ class HomeBuilderPanel extends HTMLElement {
             <span class="stat"><b>${shared.length}</b> entities</span>
             <span class="stat"><b>${count("area")}</b> rooms</span>
             <span class="stat"><b>${count("device")}</b> devices</span>
+            <span class="stat"><b>${this._sharedActions.length}</b> action names</span>
           </div>
           <div class="actions">
             <button class="primary" id="send" ${shared.length ? "" : "disabled"}>Send to HomeBuilder</button>
@@ -275,6 +284,8 @@ class HomeBuilderPanel extends HTMLElement {
               <span>Room (area) name<small>Groups suggestions by room</small></span></label>
             <label class="opt"><input type="checkbox" id="devices" ${this._devices ? "checked" : ""}>
               <span>Device name<small>e.g. "Hue motion sensor"</small></span></label>
+            <label class="opt"><input type="checkbox" id="actions" ${this._shareActions ? "checked" : ""}>
+              <span>Action names (${(this._actions ?? []).length})<small>e.g. notify.mobile_app_pixel · script.goodnight. Names only, to suggest your own notify actions</small></span></label>
           </section>
           <section class="card">
             <h3>Never shared</h3>
@@ -322,6 +333,10 @@ class HomeBuilderPanel extends HTMLElement {
       this._status = "";
       this._load();
     };
+    $("actions").onchange = (e) => {
+      this._shareActions = e.target.checked;
+      this._render();
+    };
     $("rooms").onchange = (e) => {
       this._rooms = e.target.checked;
       this._render();
@@ -351,7 +366,8 @@ class HomeBuilderPanel extends HTMLElement {
       this._render();
     };
     $("raw").ontoggle = (e) => {
-      if (e.target.open) e.target.querySelector("pre").textContent = JSON.stringify({ homebuilder: 1, entities: shared }, null, 2);
+      if (e.target.open)
+        e.target.querySelector("pre").textContent = JSON.stringify(JSON.parse(exportJson(shared, "", this._sharedActions)), null, 2);
     };
   }
 }
